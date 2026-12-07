@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState, startTransition, type FormEvent } from "react";
 import { KRW_EXCHANGE_RATE, SUPPORTED_CURRENCIES, type CurrencyCode } from "@/lib/currency";
 import Avatar from "@/components/Avatar";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import type { ExpenseFormState } from "@/lib/expenseAmount";
 
 interface Participant {
   id: string;
@@ -11,7 +12,8 @@ interface Participant {
 }
 
 interface Props {
-  action: (formData: FormData) => void | Promise<void>;
+  /** 금액 오류면 상태를 돌려주고, 저장에 성공하면 리다이렉트하는 서버 액션 */
+  action: (prevState: ExpenseFormState, formData: FormData) => Promise<ExpenseFormState>;
   participants: Participant[];
   defaultValues?: {
     title: string;
@@ -28,7 +30,8 @@ interface Props {
   deleteAction?: () => Promise<void>;
 }
 
-const inputClass = "rounded-input border border-border bg-bg px-3 py-2 font-body";
+const inputBase = "rounded-input border bg-bg px-3 py-2 font-body";
+const inputClass = `${inputBase} border-border`;
 
 function todayLocal(): string {
   const now = new Date();
@@ -47,6 +50,25 @@ export default function ExpenseForm({
   const selectedShareIds = new Set(defaultValues?.shareParticipantIds ?? participants.map((p) => p.id));
   const [amount, setAmount] = useState<string>(defaultValues ? String(defaultValues.amount) : "");
   const [currency, setCurrency] = useState<string>(defaultValues?.currency ?? "KRW");
+  const [state, formAction] = useActionState(action, {});
+  // 안내를 본 뒤 금액을 고치면 그 응답의 안내를 감춘다. 다시 저장하면 새 응답으로 정해진다.
+  const [dismissedState, setDismissedState] = useState<ExpenseFormState | null>(null);
+  const amountRef = useRef<HTMLInputElement>(null);
+  const amountErrorId = useId();
+  const amountError = dismissedState === state ? undefined : state.amountError;
+
+  useEffect(() => {
+    if (state.amountError) amountRef.current?.focus();
+  }, [state]);
+
+  // React의 폼 action은 끝난 뒤 폼을 초기화해 항목명·분담 대상·영수증 선택이 사라진다.
+  // 직접 transition으로 호출해 초기화 없이 보낸다(JS 전에는 form action으로 그대로 동작).
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const submitter = (e.nativeEvent as SubmitEvent).submitter;
+    const formData = new FormData(e.currentTarget, submitter);
+    startTransition(() => formAction(formData));
+  }
 
   const rate = KRW_EXCHANGE_RATE[currency as CurrencyCode] ?? 1;
   const numericAmount = Number(amount);
@@ -54,7 +76,7 @@ export default function ExpenseForm({
 
   return (
     <div className="flex flex-col gap-3">
-      <form action={action} className="flex flex-col gap-6 rounded-token bg-surface p-6 shadow-card">
+      <form action={formAction} onSubmit={handleSubmit} className="flex flex-col gap-6 rounded-token bg-surface p-6 shadow-card">
       <label className="flex flex-col gap-1">
         <span className="font-body text-sm font-medium">항목명</span>
         <input
@@ -68,17 +90,24 @@ export default function ExpenseForm({
 
       <div className="flex flex-col gap-1">
         <div className="flex gap-2">
-          <label className="flex flex-1 flex-col gap-1">
+          {/* min-w-0: 숫자 입력의 기본 최소 폭 때문에 390px에서 통화 선택이 카드 밖으로 밀리지 않게 */}
+          <label className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="font-body text-sm font-medium">금액</span>
             <input
+              ref={amountRef}
               name="amount"
               type="number"
               step="0.01"
               min="0"
               required
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              className={`${inputClass} font-data`}
+              onChange={(e) => {
+                setAmount(e.target.value);
+                setDismissedState(state);
+              }}
+              aria-invalid={amountError ? true : undefined}
+              aria-describedby={amountError ? amountErrorId : undefined}
+              className={`${inputBase} w-full min-w-0 font-data ${amountError ? "border-negative" : "border-border"}`}
             />
           </label>
           <label className="flex flex-col gap-1">
@@ -97,6 +126,12 @@ export default function ExpenseForm({
             </select>
           </label>
         </div>
+        {amountError && (
+          // 포커스가 금액 입력으로 옮겨지면 aria-describedby로 이 문구가 함께 읽힌다
+          <p id={amountErrorId} className="animate-fade-up font-body text-sm font-medium text-negative">
+            {amountError}
+          </p>
+        )}
         {showPreview && (
           <p className="font-body text-sm">
             <span className="font-data text-accent">

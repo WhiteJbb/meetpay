@@ -1,5 +1,23 @@
 # Plan.md
 
+## 2026-12-07 계획: task-20261207-002 — 지출 금액 0을 폼 안에서 안내
+
+- 문제: 지출 추가·수정에서 금액 0(입력 `min="0"`이라 브라우저가 통과시킴)으로 저장하면 서버 액션이
+  `throw`해 오류 화면으로 넘어가고, 입력한 항목명·분담 대상·영수증 선택이 모두 사라진다.
+- 범위: `src/lib/expenseAmount.ts`(신규, 금액 판정·문구), `src/app/actions.ts`(createExpense/updateExpense),
+  `src/components/ExpenseForm.tsx`, 지출 추가·수정 페이지 배선, `tests/`, `scripts/`(브라우저 QA), `docs/`.
+- 범위 밖: DB 스키마, 랜딩, 정산 알고리즘, 배포, 다른 필드의 오류 처리 방식, 새 의존성.
+- 방법:
+  1. 서버: 금액이 유한한 양수가 아니면 DB·영수증 저장 전에 `{ amountError: "0보다 큰 금액을 넣어 주세요" }`를
+     돌려준다(던지지 않음). 다른 검증은 기존대로 던진다. 서버 방어는 그대로 유지.
+  2. 액션 시그니처를 `useActionState`용 `(prevState, formData)`로 바꾼다.
+  3. 폼: `onSubmit`에서 `preventDefault` 후 transition으로 액션을 호출해 React의 자동 폼 초기화를 피한다
+     → 비제어 입력과 파일 선택이 그대로 남는다. 누른 버튼(`continueAdding`)은 submitter로 FormData에 넣는다.
+  4. 안내: 금액 입력 아래 `id` 있는 문구, 입력에 `aria-invalid`·`aria-describedby`, 오류 시 금액 입력에 포커스.
+     기존 토큰 `text-negative`/`border-negative` 사용. 금액을 다시 고치면 안내를 감춘다.
+- 검증: 금액 판정 경계 단위 테스트, 서버 액션을 가짜 prisma로 실행해 0원이면 create/update·영수증 저장이 없음을 확인,
+  격리 QA DB 브라우저 QA(추가·수정·계속 추가, 0원→12000 재저장, DB 값 비교), 1440/390 × light/dark 캡처, lint/build.
+
 ## 2026-11-05 계획: task-20261105-002 r3 — 첫 화면 B 데스크톱 높이 균형(조작 + 송금 결과 한 화면)
 
 - 요청(사용자 승인 피드백): 1440×900, 1366×768 첫 뷰포트에서 지출 체크박스 전체와 마지막 송금 결과가
