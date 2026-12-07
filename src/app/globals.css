@@ -99,6 +99,11 @@ summary:focus-visible,
   border-radius: 4px;
 }
 
+/* 잘못된 입력에 포커스가 가면 테두리와 같은 경고색 윤곽선으로 맞춘다 */
+[aria-invalid="true"]:focus-visible {
+  outline-color: var(--negative);
+}
+
 dialog {
   border: none;
   max-width: none;

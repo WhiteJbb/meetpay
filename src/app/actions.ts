@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { calculateExpiresAt, getActiveGroupById } from "@/lib/group";
 import { SUPPORTED_CURRENCIES } from "@/lib/currency";
+import { AMOUNT_ERROR_MESSAGE, parseExpenseAmount, type ExpenseFormState } from "@/lib/expenseAmount";
 
 interface ParticipantInput {
   name: string;
@@ -170,12 +171,16 @@ function parseExpenseDate(formData: FormData): Date {
   return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
 }
 
-export async function createExpense(groupId: string, formData: FormData) {
+export async function createExpense(
+  groupId: string,
+  _prevState: ExpenseFormState,
+  formData: FormData
+): Promise<ExpenseFormState> {
   const group = await getActiveGroupById(groupId);
   if (!group) throw new Error("모임을 찾을 수 없습니다.");
 
   const title = String(formData.get("title") ?? "").trim();
-  const amount = Number(formData.get("amount"));
+  const amount = parseExpenseAmount(formData.get("amount"));
   const currency = String(formData.get("currency") ?? "KRW");
   const payerId = String(formData.get("payerId") ?? "");
   const shareParticipantIds = formData.getAll("shareParticipantIds").map(String);
@@ -183,7 +188,8 @@ export async function createExpense(groupId: string, formData: FormData) {
   const continueAdding = formData.get("continueAdding") === "1";
 
   if (!title) throw new Error("항목명을 입력해주세요.");
-  if (!Number.isFinite(amount) || amount <= 0) throw new Error("올바른 금액을 입력해주세요.");
+  // 금액 오류는 폼 안에서 고치도록 돌려준다(입력 유지). DB·영수증 저장 전에 멈춘다.
+  if (amount === null) return { amountError: AMOUNT_ERROR_MESSAGE };
   if (!SUPPORTED_CURRENCIES.includes(currency as (typeof SUPPORTED_CURRENCIES)[number])) {
     throw new Error("지원하지 않는 통화입니다.");
   }
@@ -211,19 +217,25 @@ export async function createExpense(groupId: string, formData: FormData) {
   redirect(continueAdding ? `/groups/${groupId}/expenses/new?added=1` : `/groups/${groupId}`);
 }
 
-export async function updateExpense(groupId: string, expenseId: string, formData: FormData) {
+export async function updateExpense(
+  groupId: string,
+  expenseId: string,
+  _prevState: ExpenseFormState,
+  formData: FormData
+): Promise<ExpenseFormState> {
   const group = await getActiveGroupById(groupId);
   if (!group) throw new Error("모임을 찾을 수 없습니다.");
 
   const title = String(formData.get("title") ?? "").trim();
-  const amount = Number(formData.get("amount"));
+  const amount = parseExpenseAmount(formData.get("amount"));
   const currency = String(formData.get("currency") ?? "KRW");
   const payerId = String(formData.get("payerId") ?? "");
   const shareParticipantIds = formData.getAll("shareParticipantIds").map(String);
   const receiptFile = formData.get("receipt") as File | null;
 
   if (!title) throw new Error("항목명을 입력해주세요.");
-  if (!Number.isFinite(amount) || amount <= 0) throw new Error("올바른 금액을 입력해주세요.");
+  // 금액 오류는 폼 안에서 고치도록 돌려준다(입력 유지). DB·영수증 저장 전에 멈춘다.
+  if (amount === null) return { amountError: AMOUNT_ERROR_MESSAGE };
   if (!payerId) throw new Error("지출자를 선택해주세요.");
   if (shareParticipantIds.length === 0) throw new Error("참여자를 한 명 이상 선택해주세요.");
 
