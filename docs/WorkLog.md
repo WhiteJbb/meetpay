@@ -513,6 +513,17 @@ DecisionLog §14 참고. 색 토큰은 정확했지만 넓은 화면에서 콘�
 - 오류/수정: 검증 스크립트에서 모임 생성 후 URL 대기 정규식이 `/groups/new`에 먼저 맞아 잘못된 모임으로
   이동 → 조건 수정 후 재실행. 기존 tests는 `--experimental-vm-modules` 없이는 실행되지 않음(기존 상태).
 
+## 2026-12-07 — task-20261207-003 페이지별 탭 제목
+
+- 변경: 루트 `layout.tsx` 제목 템플릿, 각 `page.tsx`의 `generateMetadata`, `groups/new/layout.tsx`(클라이언트 페이지라 레이아웃에서 제목 제공), `src/lib/pageTitle.ts`(읽기 전용 제목 조회), `tests/page-title.test.mjs`.
+- 확인: lint, build, Node 테스트 59/59, Playwright(1440 light/390 dark): 클라이언트 이동·뒤로가기·새로고침·직접 URL·열람 링크·수정 화면·없는/만료 모임 제목.
+- 오류/수정: 검증 스크립트의 URL 대기 정규식이 `/groups/new`에 먼저 맞아 시간 초과 → 스크립트만 수정(앱 문제 아님). 이전 실행의 137 중단은 원인 미확인, 재시도로 진행.
+
+## 2026-12-07 — task-20261207-004 탭 제목 변경을 최신 main에 재배치
+
+- 작업: `git rebase origin/main`(main 최신 커밋: 지출 금액 칸 `inputMode="decimal"`, #6).
+- 충돌: `docs/DecisionLog.md`, `docs/WorkLog.md`의 기록 추가 위치만 겹침 → 양쪽 항목을 모두 남김(main 항목 먼저). 코드 충돌 없음.
+- 확인: lint, build, Node 테스트 전체, Playwright로 탭 제목·금액 칸 `inputMode` 회귀 확인.
 ---
 
 ## 2026-12-07 — task-20261207-002 지출 금액 0 안내
