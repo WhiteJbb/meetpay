@@ -1,9 +1,20 @@
+import type { Metadata } from "next";
+import { composePageTitle, getGroupNameForTitle } from "@/lib/pageTitle";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getActiveGroupById } from "@/lib/group";
 import { createExpense } from "@/app/actions";
 import ExpenseForm from "@/components/ExpenseForm";
 import AppBar from "@/components/AppBar";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  return { title: composePageTitle("지출 추가", await getGroupNameForTitle(id)) };
+}
 
 export default async function NewExpensePage({
   params,

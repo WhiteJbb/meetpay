@@ -500,3 +500,9 @@ DecisionLog §14 참고. 색 토큰은 정확했지만 넓은 화면에서 콘�
   - 960–1183px에서 56px 헤드라인이 줄바꿈될 폭 → 56px은 ≥1184에서만.
   - dev 서버 정리 중 `/proc` 순회 kill이 자기 셸까지 매칭해 종료(exit 144) → 자기 PID 제외 후 재실행.
 - 확인: `npm run lint`, `npm run build` 통과, Node 테스트 53/53, diff 비밀값 패턴 0건.
+
+## 2026-12-07 — task-20261207-003 페이지별 탭 제목
+
+- 변경: 루트 `layout.tsx` 제목 템플릿, 각 `page.tsx`의 `generateMetadata`, `groups/new/layout.tsx`(클라이언트 페이지라 레이아웃에서 제목 제공), `src/lib/pageTitle.ts`(읽기 전용 제목 조회), `tests/page-title.test.mjs`.
+- 확인: lint, build, Node 테스트 59/59, Playwright(1440 light/390 dark): 클라이언트 이동·뒤로가기·새로고침·직접 URL·열람 링크·수정 화면·없는/만료 모임 제목.
+- 오류/수정: 검증 스크립트의 URL 대기 정규식이 `/groups/new`에 먼저 맞아 시간 초과 → 스크립트만 수정(앱 문제 아님). 이전 실행의 137 중단은 원인 미확인, 재시도로 진행.
