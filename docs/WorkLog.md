@@ -500,3 +500,15 @@ DecisionLog §14 참고. 색 토큰은 정확했지만 넓은 화면에서 콘�
   - 960–1183px에서 56px 헤드라인이 줄바꿈될 폭 → 56px은 ≥1184에서만.
   - dev 서버 정리 중 `/proc` 순회 kill이 자기 셸까지 매칭해 종료(exit 144) → 자기 PID 제외 후 재실행.
 - 확인: `npm run lint`, `npm run build` 통과, Node 테스트 53/53, diff 비밀값 패턴 0건.
+
+### 지출 금액 칸에 소수점 숫자 키패드 요청 (inputMode="decimal")
+
+- 변경: `ExpenseForm.tsx` 금액 `<input>`에 `inputMode="decimal"` 추가. `type="number"`, `step="0.01"`,
+  `min="0"`, `required`는 그대로. 생성·수정 화면이 같은 폼을 쓴다. 화면 모양 변화 없음.
+- 테스트: `tests/expense-amount-input.test.mjs`(속성 유지·추가). 전체 `node --experimental-vm-modules --test` 55/55.
+- 브라우저(Playwright, Chromium) 확인: 렌더된 요소의 `inputMode === "decimal"`(1440·390, 라이트·다크 설정 모두);
+  비운 채 제출 → valueMissing, `-5` 제출 → rangeUnderflow로 제출 차단; `12.34` 저장 후 수정 화면 값 `12.34`.
+- 한계: 실제 iOS/Android 키보드는 컨테이너에서 확인 불가. 브라우저가 속성을 노출하는 것까지만 확인.
+- 참고: 앱은 OS 색 설정과 무관하게 어두운 화면으로 렌더돼 light/dark 캡처가 동일하다(기존 동작, 변경 안 함).
+- 오류/수정: 검증 스크립트에서 모임 생성 후 URL 대기 정규식이 `/groups/new`에 먼저 맞아 잘못된 모임으로
+  이동 → 조건 수정 후 재실행. 기존 tests는 `--experimental-vm-modules` 없이는 실행되지 않음(기존 상태).

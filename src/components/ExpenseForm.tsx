@@ -73,6 +73,7 @@ export default function ExpenseForm({
             <input
               name="amount"
               type="number"
+              inputMode="decimal"
               step="0.01"
               min="0"
               required
