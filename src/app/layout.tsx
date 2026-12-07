@@ -9,7 +9,7 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "더치페이 정산",
+  title: { default: "더치페이 정산", template: "%s · 더치페이 정산" },
   description: "모임 지출을 기록하고 최소 이체로 자동 정산하는 웹",
 };
 
