@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { composePageTitle, getGroupNameForTitle } from "@/lib/pageTitle";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getActiveGroupCardData } from "@/lib/groupCard";
@@ -11,6 +13,15 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import EmptyState from "@/components/EmptyState";
 import Avatar from "@/components/Avatar";
 import { addParticipant, deleteParticipant, updateParticipant } from "@/app/actions";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  return { title: composePageTitle(null, await getGroupNameForTitle(id)) };
+}
 
 export default async function GroupPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
