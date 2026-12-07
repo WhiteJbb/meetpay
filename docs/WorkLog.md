@@ -532,3 +532,16 @@ DecisionLog §14 참고. 색 토큰은 정확했지만 넓은 화면에서 콘�
 - 오류: QA 스크립트 첫 실행에서 2건 실패 — 참여자 칩 글자에 아바타 첫 글자가 섞임(id 비교로 변경),
   수정 화면에는 삭제 확인용 `<form>`이 하나 더 있어 폼 개수 검사가 틀림(금액 폼 표시 여부로 변경).
   앱 동작 문제는 아니었다.
+
+---
+
+## 2026-12-07 — task-20261207-005 금액 0 안내 수정을 최신 main 위로 rebase
+
+- `git rebase origin/main`(main에 #6 `inputMode="decimal"` 추가가 들어옴). 문서 충돌(`DecisionLog.md`,
+  `WorkLog.md`)은 양쪽 항목을 모두 남겨 해결. `ExpenseForm.tsx`는 자동 병합됨(`inputMode` + 금액 안내 둘 다 존재).
+- 오류: 자동 병합 뒤 main의 `tests/expense-amount-input.test.mjs`가 실패 — 테스트가 `<input name="amount"…`로
+  시작하는 태그를 찾는데, 금액 수정이 `ref={amountRef}`를 `name` 앞에 둬서 매칭이 안 됨. main 테스트를 고치지 않고
+  금액 입력 속성 순서만 `name` → `ref`로 바꿔 해결(동작 변화 없음).
+- 확인: Node 테스트 64/64, `npm run lint`·`npm run build` 통과, 격리 QA DB로 `scripts/expense-amount-qa.mjs` 전체 통과
+  (추가·수정·계속 추가, DB 무변경, aria 연결, 1440/390 × light/dark 캡처). 브라우저에서 금액 입력이
+  `inputMode=decimal`, `type=number`, `min=0`, `step=0.01`, `required`로 렌더됨을 확인.

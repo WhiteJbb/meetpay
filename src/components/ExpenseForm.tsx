@@ -94,8 +94,8 @@ export default function ExpenseForm({
           <label className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="font-body text-sm font-medium">금액</span>
             <input
-              ref={amountRef}
               name="amount"
+              ref={amountRef}
               type="number"
               inputMode="decimal"
               step="0.01"
