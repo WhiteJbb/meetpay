@@ -524,3 +524,35 @@ DecisionLog §14 참고. 색 토큰은 정확했지만 넓은 화면에서 콘�
 - 작업: `git rebase origin/main`(main 최신 커밋: 지출 금액 칸 `inputMode="decimal"`, #6).
 - 충돌: `docs/DecisionLog.md`, `docs/WorkLog.md`의 기록 추가 위치만 겹침 → 양쪽 항목을 모두 남김(main 항목 먼저). 코드 충돌 없음.
 - 확인: lint, build, Node 테스트 전체, Playwright로 탭 제목·금액 칸 `inputMode` 회귀 확인.
+---
+
+## 2026-12-07 — task-20261207-002 지출 금액 0 안내
+
+- 원인: 금액 입력이 `min="0"`이라 0이 브라우저 검증을 통과하고, 서버 액션이 `throw`해 오류 화면으로
+  넘어가며 입력이 모두 사라졌다.
+- 구현: `src/lib/expenseAmount.ts`(판정·문구), 서버 액션이 금액 오류를 상태로 반환(저장 전 중단),
+  `ExpenseForm`을 `useActionState` + 초기화 없는 제출로 바꾸고 금액 안내·aria 연결·포커스 이동 추가.
+  잘못된 입력의 포커스 윤곽선을 경고색으로(`globals.css`).
+- 기존 동작 확인: 수정 전 브라우저로 "저장 후 계속 추가"가 저장 뒤 폼을 비우는 것을 확인했고,
+  바꾼 뒤에도 연속 2회까지 같게 비워짐을 확인(Next 리다이렉트가 페이지를 새로 그림).
+- 함께 고친 것: 390px에서 금액 숫자 입력의 기본 최소 폭 때문에 통화 선택이 카드 오른쪽 여백 밖으로
+  밀리던 문제(기존) → 금액 칸에 `min-w-0`.
+- 검증: `tests/expense-amount.test.mjs`(경계값, 가짜 prisma로 실제 액션 실행) Node 테스트 62/62,
+  `scripts/expense-amount-qa.mjs`(격리 QA DB, 추가·수정·계속 추가, DB 비교, 1440/390 × light/dark 캡처)
+  전체 통과, `npm run lint`·`npm run build` 통과.
+- 오류: QA 스크립트 첫 실행에서 2건 실패 — 참여자 칩 글자에 아바타 첫 글자가 섞임(id 비교로 변경),
+  수정 화면에는 삭제 확인용 `<form>`이 하나 더 있어 폼 개수 검사가 틀림(금액 폼 표시 여부로 변경).
+  앱 동작 문제는 아니었다.
+
+---
+
+## 2026-12-07 — task-20261207-005 금액 0 안내 수정을 최신 main 위로 rebase
+
+- `git rebase origin/main`(main에 #6 `inputMode="decimal"` 추가가 들어옴). 문서 충돌(`DecisionLog.md`,
+  `WorkLog.md`)은 양쪽 항목을 모두 남겨 해결. `ExpenseForm.tsx`는 자동 병합됨(`inputMode` + 금액 안내 둘 다 존재).
+- 오류: 자동 병합 뒤 main의 `tests/expense-amount-input.test.mjs`가 실패 — 테스트가 `<input name="amount"…`로
+  시작하는 태그를 찾는데, 금액 수정이 `ref={amountRef}`를 `name` 앞에 둬서 매칭이 안 됨. main 테스트를 고치지 않고
+  금액 입력 속성 순서만 `name` → `ref`로 바꿔 해결(동작 변화 없음).
+- 확인: Node 테스트 64/64, `npm run lint`·`npm run build` 통과, 격리 QA DB로 `scripts/expense-amount-qa.mjs` 전체 통과
+  (추가·수정·계속 추가, DB 무변경, aria 연결, 1440/390 × light/dark 캡처). 브라우저에서 금액 입력이
+  `inputMode=decimal`, `type=number`, `min=0`, `step=0.01`, `required`로 렌더됨을 확인.
